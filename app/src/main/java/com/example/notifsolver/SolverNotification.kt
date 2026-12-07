@@ -1,0 +1,221 @@
+package com.example.notifsolver
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.RemoteInput
+import androidx.core.content.ContextCompat
+import com.example.R
+
+object SolverNotification {
+  const val CHANNEL_ID = "notifsolver_channel_high"
+  const val NOTIFICATION_ID = 1001
+  const val KEY_TEXT_REPLY = "key_text_reply"
+  const val ACTION_SOLVE_REPLY = "com.example.notifsolver.ACTION_SOLVE_REPLY"
+  const val ACTION_DISMISS = "com.example.notifsolver.ACTION_DISMISS"
+
+  fun hasPostNotificationPermission(context: Context): Boolean {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+        PackageManager.PERMISSION_GRANTED
+    } else {
+      NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
+  }
+
+  fun ensureChannel(context: Context) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      val existing = manager.getNotificationChannel(CHANNEL_ID)
+      if (existing == null) {
+        val channel =
+          NotificationChannel(
+              CHANNEL_ID,
+              context.getString(R.string.notification_channel_name),
+              NotificationManager.IMPORTANCE_HIGH,
+            )
+            .apply {
+              description = context.getString(R.string.notification_channel_description)
+              setShowBadge(true)
+            }
+        manager.createNotificationChannel(channel)
+      }
+    }
+  }
+
+  private fun buildOpenAppPendingIntent(context: Context): PendingIntent {
+    val openIntent =
+      Intent(context, MainActivity::class.java).apply {
+        flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+      }
+    val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    return PendingIntent.getActivity(context, 10, openIntent, flags)
+  }
+
+  private fun buildReplyPendingIntent(context: Context): PendingIntent {
+    val replyIntent =
+      Intent(context, ReplyReceiver::class.java).apply {
+        action = ACTION_SOLVE_REPLY
+        setPackage(context.packageName)
+      }
+    val flags =
+      PendingIntent.FLAG_UPDATE_CURRENT or
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+    return PendingIntent.getBroadcast(context, 100, replyIntent, flags)
+  }
+
+  private fun buildDismissPendingIntent(context: Context): PendingIntent {
+    val dismissIntent =
+      Intent(context, ReplyReceiver::class.java).apply {
+        action = ACTION_DISMISS
+        setPackage(context.packageName)
+      }
+    val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    return PendingIntent.getBroadcast(context, 101, dismissIntent, flags)
+  }
+
+  private fun buildReplyAction(context: Context): NotificationCompat.Action {
+    val remoteInput =
+      RemoteInput.Builder(KEY_TEXT_REPLY)
+        .setLabel(context.getString(R.string.notification_reply_hint))
+        .build()
+
+    return NotificationCompat.Action.Builder(
+        R.drawable.ic_notif_solver,
+        context.getString(R.string.notification_action_reply),
+        buildReplyPendingIntent(context),
+      )
+      .addRemoteInput(remoteInput)
+      .setAllowGeneratedReplies(false)
+      .build()
+  }
+
+  private fun buildDismissAction(context: Context): NotificationCompat.Action {
+    return NotificationCompat.Action.Builder(
+        0,
+        context.getString(R.string.notification_action_clear),
+        buildDismissPendingIntent(context),
+      )
+      .build()
+  }
+
+  @SuppressLint("MissingPermission")
+  private fun post(context: Context, builder: NotificationCompat.Builder) {
+    if (!hasPostNotificationPermission(context)) return
+    ensureChannel(context)
+    NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, builder.build())
+    SolverHistoryStore.setNotificationActive(true)
+  }
+
+  fun showReady(context: Context) {
+    val title = context.getString(R.string.notification_title_ready)
+    val body = context.getString(R.string.notification_text_ready)
+
+    val builder =
+      NotificationCompat.Builder(context, CHANNEL_ID)
+        .setSmallIcon(R.drawable.ic_notif_solver)
+        .setContentTitle(title)
+        .setContentText(body)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+        .setPriority(NotificationCompat.PRIORITY_HIGH)
+        .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+        .setOngoing(true)
+        .setAutoCancel(false)
+        .setOnlyAlertOnce(true)
+        .setContentIntent(buildOpenAppPendingIntent(context))
+        .addAction(buildReplyAction(context))
+        .addAction(buildDismissAction(context))
+
+    post(context, builder)
+  }
+
+  fun showProcessing(context: Context, questionPreview: String) {
+    val title = context.getString(R.string.notification_title_processing)
+    val preview =
+      questionPreview.trim().let { if (it.length > 90) "${it.take(87)}..." else it }
+    val detail =
+      "${context.getString(R.string.notification_text_processing)}\n\nSoal: $preview"
+
+    val builder =
+      NotificationCompat.Builder(context, CHANNEL_ID)
+        .setSmallIcon(R.drawable.ic_notif_solver)
+        .setContentTitle(title)
+        .setContentText(context.getString(R.string.notification_text_processing))
+        .setStyle(NotificationCompat.BigTextStyle().bigText(detail))
+        .setPriority(NotificationCompat.PRIORITY_HIGH)
+        .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+        .setProgress(0, 0, true)
+        .setOngoing(true)
+        .setAutoCancel(false)
+        .setOnlyAlertOnce(true)
+        .setContentIntent(buildOpenAppPendingIntent(context))
+
+    post(context, builder)
+  }
+
+  fun showAnswer(context: Context, question: String, answer: String) {
+    val lines = answer.trim().lines().filter { it.isNotBlank() }
+    val headline =
+      if (lines.isNotEmpty()) {
+        "${context.getString(R.string.notification_title_result)}: ${lines.first()}"
+      } else {
+        context.getString(R.string.notification_title_result)
+      }
+    val compactText = lines.joinToString(" — ").ifBlank { answer.trim() }
+    val questionSnippet = question.trim().let { if (it.length > 80) "${it.take(77)}..." else it }
+    val expandedText = "${answer.trim()}\n\nSoal: $questionSnippet"
+
+    val builder =
+      NotificationCompat.Builder(context, CHANNEL_ID)
+        .setSmallIcon(R.drawable.ic_notif_solver)
+        .setContentTitle(headline)
+        .setContentText(compactText)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(expandedText))
+        .setPriority(NotificationCompat.PRIORITY_HIGH)
+        .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+        .setProgress(0, 0, false)
+        .setOngoing(true)
+        .setAutoCancel(false)
+        .setOnlyAlertOnce(true)
+        .setContentIntent(buildOpenAppPendingIntent(context))
+        .addAction(buildReplyAction(context))
+        .addAction(buildDismissAction(context))
+
+    post(context, builder)
+  }
+
+  fun showError(context: Context, errorMessage: String) {
+    val title = context.getString(R.string.notification_title_error)
+
+    val builder =
+      NotificationCompat.Builder(context, CHANNEL_ID)
+        .setSmallIcon(R.drawable.ic_notif_solver)
+        .setContentTitle(title)
+        .setContentText(errorMessage)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(errorMessage))
+        .setPriority(NotificationCompat.PRIORITY_HIGH)
+        .setCategory(NotificationCompat.CATEGORY_ERROR)
+        .setProgress(0, 0, false)
+        .setOngoing(true)
+        .setAutoCancel(false)
+        .setOnlyAlertOnce(true)
+        .setContentIntent(buildOpenAppPendingIntent(context))
+        .addAction(buildReplyAction(context))
+        .addAction(buildDismissAction(context))
+
+    post(context, builder)
+  }
+
+  fun dismiss(context: Context) {
+    NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+    SolverHistoryStore.setNotificationActive(false)
+  }
+}

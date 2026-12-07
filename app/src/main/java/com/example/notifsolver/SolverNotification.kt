@@ -10,7 +10,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.net.Uri
 import android.os.Build
+import android.provider.Telephony
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
@@ -24,7 +26,7 @@ object SolverNotification {
   const val KEY_TEXT_REPLY = "key_text_reply"
   const val ACTION_SOLVE_REPLY = "com.example.notifsolver.ACTION_SOLVE_REPLY"
   const val ACTION_DISMISS = "com.example.notifsolver.ACTION_DISMISS"
-  private const val CHAT_ACCENT_COLOR = 0xFF10B981.toInt()
+  private const val CHAT_ACCENT_COLOR = 0xFF2196F3.toInt()
   private val activeSequence = AtomicLong(0L)
 
   fun bumpSequence(): Long = activeSequence.incrementAndGet()
@@ -61,7 +63,7 @@ object SolverNotification {
   }
 
   private fun createChatBadgeBitmap(context: Context): Bitmap? {
-    val drawable = ContextCompat.getDrawable(context, R.drawable.ic_chat_badge) ?: return null
+    val drawable = ContextCompat.getDrawable(context, R.drawable.ic_chat_logo_user) ?: return null
     val width = drawable.intrinsicWidth.takeIf { it > 0 } ?: 128
     val height = drawable.intrinsicHeight.takeIf { it > 0 } ?: 128
     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -73,12 +75,19 @@ object SolverNotification {
 
   private fun buildOpenAppPendingIntent(context: Context): PendingIntent {
     val pm = context.packageManager
-    val whatsappIntent =
-      pm.getLaunchIntentForPackage("com.whatsapp")
-        ?: pm.getLaunchIntentForPackage("com.whatsapp.w4b")
+    val defaultSmsPkg = Telephony.Sms.getDefaultSmsPackage(context)
+    val defaultSmsIntent = defaultSmsPkg?.let { pm.getLaunchIntentForPackage(it) }
+
+    val messagingCategoryIntent =
+      Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MESSAGING).takeIf {
+        it.resolveActivity(pm) != null
+      }
+
+    val smsUriIntent =
+      Intent(Intent.ACTION_VIEW, Uri.parse("sms:")).takeIf { it.resolveActivity(pm) != null }
 
     val targetIntent =
-      whatsappIntent?.apply {
+      (defaultSmsIntent ?: messagingCategoryIntent ?: smsUriIntent)?.apply {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
       }
         ?: Intent(context, MainActivity::class.java).apply {

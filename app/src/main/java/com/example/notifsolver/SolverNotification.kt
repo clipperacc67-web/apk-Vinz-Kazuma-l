@@ -9,17 +9,13 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.net.Uri
 import android.os.Build
 import android.provider.Telephony
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.app.Person
 import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.drawable.IconCompat
 import com.example.R
 import java.util.concurrent.atomic.AtomicLong
 
@@ -29,7 +25,7 @@ object SolverNotification {
   const val KEY_TEXT_REPLY = "key_text_reply"
   const val ACTION_SOLVE_REPLY = "com.example.notifsolver.ACTION_SOLVE_REPLY"
   const val ACTION_DISMISS = "com.example.notifsolver.ACTION_DISMISS"
-  private const val CHAT_ACCENT_COLOR = 0xFF2196F3.toInt()
+  private const val CHAT_ACCENT_COLOR = 0xFF00D5A8.toInt()
   private val activeSequence = AtomicLong(0L)
 
   fun bumpSequence(): Long = activeSequence.incrementAndGet()
@@ -63,34 +59,6 @@ object SolverNotification {
         manager.createNotificationChannel(channel)
       }
     }
-  }
-
-  private fun createChatLogoIcon(context: Context): IconCompat? {
-    val drawable = ContextCompat.getDrawable(context, R.drawable.ic_chat_logo_user) ?: return null
-    val size = 128
-    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bitmap)
-    drawable.setBounds(0, 0, canvas.width, canvas.height)
-    drawable.draw(canvas)
-    return IconCompat.createWithBitmap(bitmap)
-  }
-
-  private fun buildMessagingStyle(
-    context: Context,
-    senderName: String,
-    messageText: String,
-  ): NotificationCompat.MessagingStyle {
-    val icon = createChatLogoIcon(context)
-    val localUser = Person.Builder().setName("Saya").build()
-    val sender =
-      Person.Builder()
-        .setName(senderName)
-        .apply { if (icon != null) setIcon(icon) }
-        .build()
-
-    return NotificationCompat.MessagingStyle(localUser)
-      .setGroupConversation(false)
-      .addMessage(messageText, System.currentTimeMillis(), sender)
   }
 
   private fun buildOpenAppPendingIntent(context: Context): PendingIntent {
@@ -182,7 +150,6 @@ object SolverNotification {
       .setColor(CHAT_ACCENT_COLOR)
       .setContentTitle(title)
       .setContentText(body)
-      .setStyle(buildMessagingStyle(context, title, body))
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setCategory(NotificationCompat.CATEGORY_MESSAGE)
       .setOngoing(true)
@@ -210,7 +177,7 @@ object SolverNotification {
       .setColor(CHAT_ACCENT_COLOR)
       .setContentTitle(title)
       .setContentText(context.getString(R.string.notification_text_processing))
-      .setStyle(buildMessagingStyle(context, title, detail))
+      .setStyle(NotificationCompat.BigTextStyle().bigText(detail))
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setCategory(NotificationCompat.CATEGORY_PROGRESS)
       .setProgress(0, 0, true)
@@ -243,7 +210,7 @@ object SolverNotification {
         .setColor(CHAT_ACCENT_COLOR)
         .setContentTitle(headline)
         .setContentText(compactText)
-        .setStyle(buildMessagingStyle(context, headline, expandedText))
+        .setStyle(NotificationCompat.BigTextStyle().bigText(expandedText))
         .setPriority(NotificationCompat.PRIORITY_HIGH)
         .setCategory(NotificationCompat.CATEGORY_MESSAGE)
         .setProgress(0, 0, false)
@@ -267,7 +234,7 @@ object SolverNotification {
         .setColor(CHAT_ACCENT_COLOR)
         .setContentTitle(title)
         .setContentText(errorMessage)
-        .setStyle(buildMessagingStyle(context, title, errorMessage))
+        .setStyle(NotificationCompat.BigTextStyle().bigText(errorMessage))
         .setPriority(NotificationCompat.PRIORITY_HIGH)
         .setCategory(NotificationCompat.CATEGORY_ERROR)
         .setProgress(0, 0, false)

@@ -8,6 +8,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -21,6 +23,7 @@ object SolverNotification {
   const val KEY_TEXT_REPLY = "key_text_reply"
   const val ACTION_SOLVE_REPLY = "com.example.notifsolver.ACTION_SOLVE_REPLY"
   const val ACTION_DISMISS = "com.example.notifsolver.ACTION_DISMISS"
+  private const val CHAT_ACCENT_COLOR = 0xFF10B981.toInt()
 
   fun hasPostNotificationPermission(context: Context): Boolean {
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -49,6 +52,17 @@ object SolverNotification {
         manager.createNotificationChannel(channel)
       }
     }
+  }
+
+  private fun createChatBadgeBitmap(context: Context): Bitmap? {
+    val drawable = ContextCompat.getDrawable(context, R.drawable.ic_chat_badge) ?: return null
+    val width = drawable.intrinsicWidth.takeIf { it > 0 } ?: 128
+    val height = drawable.intrinsicHeight.takeIf { it > 0 } ?: 128
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    drawable.setBounds(0, 0, canvas.width, canvas.height)
+    drawable.draw(canvas)
+    return bitmap
   }
 
   private fun buildOpenAppPendingIntent(context: Context): PendingIntent {
@@ -122,6 +136,8 @@ object SolverNotification {
     val builder =
       NotificationCompat.Builder(context, CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_notif_solver)
+        .setLargeIcon(createChatBadgeBitmap(context))
+        .setColor(CHAT_ACCENT_COLOR)
         .setContentTitle(title)
         .setContentText(body)
         .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -147,6 +163,8 @@ object SolverNotification {
     val builder =
       NotificationCompat.Builder(context, CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_notif_solver)
+        .setLargeIcon(createChatBadgeBitmap(context))
+        .setColor(CHAT_ACCENT_COLOR)
         .setContentTitle(title)
         .setContentText(context.getString(R.string.notification_text_processing))
         .setStyle(NotificationCompat.BigTextStyle().bigText(detail))
@@ -176,6 +194,8 @@ object SolverNotification {
     val builder =
       NotificationCompat.Builder(context, CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_notif_solver)
+        .setLargeIcon(createChatBadgeBitmap(context))
+        .setColor(CHAT_ACCENT_COLOR)
         .setContentTitle(headline)
         .setContentText(compactText)
         .setStyle(NotificationCompat.BigTextStyle().bigText(expandedText))
@@ -198,6 +218,8 @@ object SolverNotification {
     val builder =
       NotificationCompat.Builder(context, CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_notif_solver)
+        .setLargeIcon(createChatBadgeBitmap(context))
+        .setColor(CHAT_ACCENT_COLOR)
         .setContentTitle(title)
         .setContentText(errorMessage)
         .setStyle(NotificationCompat.BigTextStyle().bigText(errorMessage))

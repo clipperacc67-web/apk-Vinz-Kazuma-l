@@ -2,11 +2,11 @@
     <string name="app_name">NotifSolver</string>
     <string name="notification_channel_name">NotifSolver Jawaban Cepat</string>
     <string name="notification_channel_description">Notifikasi persisten dengan inline reply untuk menjawab soal pilihan ganda</string>
-    <string name="notification_title_ready">NotifSolver Siap</string>
-    <string name="notification_text_ready">Tekan Jawab Soal lalu tempel teks soal pilihan ganda.</string>
-    <string name="notification_action_reply">Jawab Soal</string>
+    <string name="notification_title_ready">Pesan Baru</string>
+    <string name="notification_text_ready">1 pesan</string>
+    <string name="notification_action_reply">Balas Pesan</string>
     <string name="notification_action_clear">Tutup</string>
-    <string name="notification_reply_hint">Tempel soal pilihan ganda di sini...</string>
+    <string name="notification_reply_hint">Tulis atau tempel pesan...</string>
     <string name="notification_title_processing">Memproses...</string>
     <string name="notification_text_processing">Mengirim soal ke AI, mohon tunggu sebentar.</string>
     <string name="notification_title_result">Jawaban NotifSolver</string>
@@ -34,5 +34,5 @@
     <string name="token_status_saved">Token tersimpan dan siap digunakan</string>
     <string name="token_status_missing">Belum ada token. Tempel token agar notifikasi dapat menjawab soal.</string>
     <string name="section_recent_history">Riwayat Terakhir</string>
-    <string name="empty_history_tip">Belum ada soal yang dijawab. Munculkan notifikasi lalu tempel soal lewat tombol Jawab Soal.</string>
+    <string name="empty_history_tip">Belum ada soal yang dijawab. Munculkan notifikasi lalu tempel soal lewat tombol Balas Pesan.</string>
 </resources>

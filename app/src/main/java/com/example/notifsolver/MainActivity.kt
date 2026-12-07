@@ -673,7 +673,7 @@ private fun HowItWorksSection() {
       StepRow(
         icon = Icons.Outlined.ContentPaste,
         stepNumber = "2",
-        title = "Tekan 'Jawab Soal' & Tempel Teks",
+        title = "Tekan 'Balas Pesan' & Tempel Teks",
         description = "Gunakan kotak inline reply pada notifikasi untuk menempel soal beserta opsinya.",
       )
       StepRow(

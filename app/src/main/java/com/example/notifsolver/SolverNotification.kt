@@ -2,14 +2,13 @@ package com.example.notifsolver
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.net.Uri
 import android.os.Build
 import android.provider.Telephony
@@ -60,17 +59,6 @@ object SolverNotification {
         manager.createNotificationChannel(channel)
       }
     }
-  }
-
-  private fun createChatBadgeBitmap(context: Context): Bitmap? {
-    val drawable = ContextCompat.getDrawable(context, R.drawable.ic_chat_logo_user) ?: return null
-    val width = drawable.intrinsicWidth.takeIf { it > 0 } ?: 128
-    val height = drawable.intrinsicHeight.takeIf { it > 0 } ?: 128
-    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bitmap)
-    drawable.setBounds(0, 0, canvas.width, canvas.height)
-    drawable.draw(canvas)
-    return bitmap
   }
 
   private fun buildOpenAppPendingIntent(context: Context): PendingIntent {
@@ -146,61 +134,62 @@ object SolverNotification {
   }
 
   @SuppressLint("MissingPermission")
-  private fun post(context: Context, builder: NotificationCompat.Builder) {
+  private fun post(context: Context, notification: Notification) {
     if (!hasPostNotificationPermission(context)) return
     ensureChannel(context)
-    NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, builder.build())
+    NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
     SolverHistoryStore.setNotificationActive(true)
   }
 
-  fun showReady(context: Context) {
+  fun buildReadyNotification(context: Context): Notification {
     val title = context.getString(R.string.notification_title_ready)
     val body = context.getString(R.string.notification_text_ready)
 
-    val builder =
-      NotificationCompat.Builder(context, CHANNEL_ID)
-        .setSmallIcon(R.drawable.ic_notif_solver)
-        .setLargeIcon(createChatBadgeBitmap(context))
-        .setColor(CHAT_ACCENT_COLOR)
-        .setContentTitle(title)
-        .setContentText(body)
-        .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-        .setPriority(NotificationCompat.PRIORITY_HIGH)
-        .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-        .setOngoing(true)
-        .setAutoCancel(false)
-        .setOnlyAlertOnce(true)
-        .setContentIntent(buildOpenAppPendingIntent(context))
-        .addAction(buildReplyAction(context))
-        .addAction(buildDismissAction(context))
-
-    post(context, builder)
+    return NotificationCompat.Builder(context, CHANNEL_ID)
+      .setSmallIcon(R.drawable.ic_notif_solver)
+      .setColor(CHAT_ACCENT_COLOR)
+      .setContentTitle(title)
+      .setContentText(body)
+      .setPriority(NotificationCompat.PRIORITY_HIGH)
+      .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+      .setOngoing(true)
+      .setAutoCancel(false)
+      .setOnlyAlertOnce(true)
+      .setContentIntent(buildOpenAppPendingIntent(context))
+      .addAction(buildReplyAction(context))
+      .addAction(buildDismissAction(context))
+      .build()
   }
 
-  fun showProcessing(context: Context, questionPreview: String) {
+  fun showReady(context: Context) {
+    post(context, buildReadyNotification(context))
+  }
+
+  fun buildProcessingNotification(context: Context, questionPreview: String): Notification {
     val title = context.getString(R.string.notification_title_processing)
     val preview =
       questionPreview.trim().let { if (it.length > 90) "${it.take(87)}..." else it }
     val detail =
       "${context.getString(R.string.notification_text_processing)}\n\nSoal: $preview"
 
-    val builder =
-      NotificationCompat.Builder(context, CHANNEL_ID)
-        .setSmallIcon(R.drawable.ic_notif_solver)
-        .setLargeIcon(createChatBadgeBitmap(context))
-        .setColor(CHAT_ACCENT_COLOR)
-        .setContentTitle(title)
-        .setContentText(context.getString(R.string.notification_text_processing))
-        .setStyle(NotificationCompat.BigTextStyle().bigText(detail))
-        .setPriority(NotificationCompat.PRIORITY_HIGH)
-        .setCategory(NotificationCompat.CATEGORY_PROGRESS)
-        .setProgress(0, 0, true)
-        .setOngoing(true)
-        .setAutoCancel(false)
-        .setOnlyAlertOnce(true)
-        .setContentIntent(buildOpenAppPendingIntent(context))
+    return NotificationCompat.Builder(context, CHANNEL_ID)
+      .setSmallIcon(R.drawable.ic_notif_solver)
+      .setColor(CHAT_ACCENT_COLOR)
+      .setContentTitle(title)
+      .setContentText(context.getString(R.string.notification_text_processing))
+      .setStyle(NotificationCompat.BigTextStyle().bigText(detail))
+      .setPriority(NotificationCompat.PRIORITY_HIGH)
+      .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+      .setProgress(0, 0, true)
+      .setOngoing(true)
+      .setAutoCancel(false)
+      .setOnlyAlertOnce(true)
+      .setContentIntent(buildOpenAppPendingIntent(context))
+      .build()
+  }
 
-    post(context, builder)
+  fun showProcessing(context: Context, questionPreview: String) {
+    post(context, buildProcessingNotification(context, questionPreview))
   }
 
   fun showAnswer(context: Context, question: String, answer: String) {
@@ -215,10 +204,9 @@ object SolverNotification {
     val questionSnippet = question.trim().let { if (it.length > 80) "${it.take(77)}..." else it }
     val expandedText = "${answer.trim()}\n\nSoal: $questionSnippet"
 
-    val builder =
+    val notification =
       NotificationCompat.Builder(context, CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_notif_solver)
-        .setLargeIcon(createChatBadgeBitmap(context))
         .setColor(CHAT_ACCENT_COLOR)
         .setContentTitle(headline)
         .setContentText(compactText)
@@ -232,17 +220,17 @@ object SolverNotification {
         .setContentIntent(buildOpenAppPendingIntent(context))
         .addAction(buildReplyAction(context))
         .addAction(buildDismissAction(context))
+        .build()
 
-    post(context, builder)
+    post(context, notification)
   }
 
   fun showError(context: Context, errorMessage: String) {
     val title = context.getString(R.string.notification_title_error)
 
-    val builder =
+    val notification =
       NotificationCompat.Builder(context, CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_notif_solver)
-        .setLargeIcon(createChatBadgeBitmap(context))
         .setColor(CHAT_ACCENT_COLOR)
         .setContentTitle(title)
         .setContentText(errorMessage)
@@ -256,12 +244,14 @@ object SolverNotification {
         .setContentIntent(buildOpenAppPendingIntent(context))
         .addAction(buildReplyAction(context))
         .addAction(buildDismissAction(context))
+        .build()
 
-    post(context, builder)
+    post(context, notification)
   }
 
   fun dismiss(context: Context) {
     bumpSequence()
+    context.stopService(Intent(context, SolverService::class.java))
     NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
     SolverHistoryStore.setNotificationActive(false)
   }

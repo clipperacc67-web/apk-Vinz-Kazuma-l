@@ -72,12 +72,21 @@ object SolverNotification {
   }
 
   private fun buildOpenAppPendingIntent(context: Context): PendingIntent {
-    val openIntent =
-      Intent(context, MainActivity::class.java).apply {
-        flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+    val pm = context.packageManager
+    val whatsappIntent =
+      pm.getLaunchIntentForPackage("com.whatsapp")
+        ?: pm.getLaunchIntentForPackage("com.whatsapp.w4b")
+
+    val targetIntent =
+      whatsappIntent?.apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
       }
+        ?: Intent(context, MainActivity::class.java).apply {
+          flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+
     val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-    return PendingIntent.getActivity(context, 10, openIntent, flags)
+    return PendingIntent.getActivity(context, 10, targetIntent, flags)
   }
 
   private fun buildReplyPendingIntent(context: Context): PendingIntent {

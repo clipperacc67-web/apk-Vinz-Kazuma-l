@@ -35,4 +35,6 @@
     <string name="token_status_missing">Belum ada token. Tempel token agar notifikasi dapat menjawab soal.</string>
     <string name="section_recent_history">Riwayat Terakhir</string>
     <string name="empty_history_tip">Belum ada soal yang dijawab. Munculkan notifikasi lalu tempel soal lewat tombol Balas Pesan.</string>
+    <string name="owner_label">Pembuat Aplikasi</string>
+    <string name="owner_name">Vinz Kazuma</string>
 </resources>

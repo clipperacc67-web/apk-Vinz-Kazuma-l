@@ -38,12 +38,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -260,6 +261,8 @@ fun NotifSolverScreen(viewModel: NotifSolverViewModel = viewModel()) {
             HistoryEntryCard(entry = entry)
           }
         }
+
+        item { OwnerFooterCard() }
       }
     }
   }
@@ -313,14 +316,14 @@ private fun HeroHeaderCard(
             modifier =
               Modifier.size(44.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(ElectricCyan.copy(alpha = 0.16f)),
+                .background(SkyPulse.copy(alpha = 0.20f)),
             contentAlignment = Alignment.Center,
           ) {
             Icon(
-              imageVector = Icons.Filled.Bolt,
+              imageVector = Icons.Filled.ChatBubble,
               contentDescription = stringResource(R.string.app_name),
-              tint = ElectricCyan,
-              modifier = Modifier.size(26.dp),
+              tint = SkyPulse,
+              modifier = Modifier.size(24.dp),
             )
           }
           Column {
@@ -330,7 +333,7 @@ private fun HeroHeaderCard(
               color = Color.White,
             )
             Text(
-              text = stringResource(R.string.hero_subtitle),
+              text = "${stringResource(R.string.hero_subtitle)} • ${stringResource(R.string.owner_name)}",
               style = MaterialTheme.typography.labelMedium,
               color = ElectricCyan,
             )
@@ -900,6 +903,40 @@ private fun HistoryEntryCard(entry: SolvedEntry) {
           maxLines = 3,
           overflow = TextOverflow.Ellipsis,
           modifier = Modifier.padding(12.dp),
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun OwnerFooterCard() {
+  Card(
+    modifier = Modifier.fillMaxWidth().testTag("owner_footer_card"),
+    shape = RoundedCornerShape(18.dp),
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+  ) {
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Icon(
+        imageVector = Icons.Filled.Person,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(20.dp),
+      )
+      Column {
+        Text(
+          text = stringResource(R.string.owner_label),
+          style = MaterialTheme.typography.labelMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+          text = stringResource(R.string.owner_name),
+          style = MaterialTheme.typography.titleMedium,
+          color = MaterialTheme.colorScheme.onSurface,
         )
       }
     }

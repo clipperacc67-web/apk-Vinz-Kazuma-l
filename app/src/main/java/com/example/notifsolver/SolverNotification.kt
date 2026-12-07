@@ -16,6 +16,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
 import com.example.R
+import java.util.concurrent.atomic.AtomicLong
 
 object SolverNotification {
   const val CHANNEL_ID = "notifsolver_channel_high"
@@ -24,6 +25,11 @@ object SolverNotification {
   const val ACTION_SOLVE_REPLY = "com.example.notifsolver.ACTION_SOLVE_REPLY"
   const val ACTION_DISMISS = "com.example.notifsolver.ACTION_DISMISS"
   private const val CHAT_ACCENT_COLOR = 0xFF10B981.toInt()
+  private val activeSequence = AtomicLong(0L)
+
+  fun bumpSequence(): Long = activeSequence.incrementAndGet()
+
+  fun currentSequence(): Long = activeSequence.get()
 
   fun hasPostNotificationPermission(context: Context): Boolean {
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -237,6 +243,7 @@ object SolverNotification {
   }
 
   fun dismiss(context: Context) {
+    bumpSequence()
     NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
     SolverHistoryStore.setNotificationActive(false)
   }

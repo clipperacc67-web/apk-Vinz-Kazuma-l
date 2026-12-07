@@ -1,5 +1,5 @@
 {
-  "name": "NotifSolver",
+  "name": "Acode-terminal",
   "description": "Notifikasi persisten dengan inline reply untuk menjawab soal pilihan ganda secara cepat melalui endpoint AI.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

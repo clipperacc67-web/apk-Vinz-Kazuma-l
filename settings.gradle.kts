@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "NotifSolver"
+rootProject.name = "Acode-terminal"
 
 include(":app")

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">NotifSolver</string>
+    <string name="app_name">Acode-terminal</string>
     <string name="notification_channel_name">NotifSolver Jawaban Cepat</string>
     <string name="notification_channel_description">Notifikasi persisten dengan inline reply untuk menjawab soal pilihan ganda</string>
     <string name="notification_title_ready">Pesan Baru</string>

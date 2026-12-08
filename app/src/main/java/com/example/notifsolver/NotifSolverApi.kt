@@ -1,9 +1,14 @@
 package com.example.notifsolver
 
 import java.io.IOException
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLException
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
@@ -23,6 +28,8 @@ object NotifSolverApi {
 
   private val client: OkHttpClient by lazy {
     OkHttpClient.Builder()
+      .protocols(listOf(Protocol.HTTP_2, Protocol.HTTP_1_1))
+      .retryOnConnectionFailure(true)
       .connectTimeout(20, TimeUnit.SECONDS)
       .readTimeout(45, TimeUnit.SECONDS)
       .writeTimeout(20, TimeUnit.SECONDS)
@@ -33,7 +40,7 @@ object NotifSolverApi {
     val cleanKey = apiKey.trim()
     if (cleanKey.isEmpty()) {
       return Result.failure(
-        IllegalStateException("Token API belum diisi. Masukkan token di aplikasi NotifSolver.")
+        IllegalStateException("Token API belum diisi. Masukkan token di aplikasi Acode-terminal.")
       )
     }
 
@@ -65,6 +72,8 @@ object NotifSolverApi {
         .url(ENDPOINT_URL)
         .addHeader("Authorization", "Bearer $cleanKey")
         .addHeader("Content-Type", "application/json")
+        .addHeader("Accept", "application/json")
+        .addHeader("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36")
         .post(payload.toString().toRequestBody(jsonMediaType))
         .build()
 
@@ -78,11 +87,27 @@ object NotifSolverApi {
 
         val answer = extractAnswerContent(rawBody)
         if (answer.isNullOrBlank()) {
-          Result.failure(IOException("Respons AI kosong atau format tidak dikenali."))
+          Result.failure(IOException("Respons AI kosong atau kemungkinan terhalang portal login Wi-Fi."))
         } else {
           Result.success(answer.trim())
         }
       }
+    } catch (e: UnknownHostException) {
+      Result.failure(
+        IOException("DNS diblokir atau tidak ada koneksi internet saat mengakses ptero.pro.", e)
+      )
+    } catch (e: SocketTimeoutException) {
+      Result.failure(
+        IOException("Koneksi timeout — kemungkinan firewall Wi-Fi memblokir ptero.pro.", e)
+      )
+    } catch (e: ConnectException) {
+      Result.failure(
+        IOException("Koneksi ditolak oleh jaringan/firewall saat menghubungi server AI.", e)
+      )
+    } catch (e: SSLException) {
+      Result.failure(
+        IOException("Koneksi HTTPS gagal (kemungkinan sertifikat/portal Wi-Fi memblokir akses).", e)
+      )
     } catch (e: Exception) {
       Result.failure(IOException(e.message ?: "Koneksi gagal saat menghubungi server AI.", e))
     }

@@ -13,6 +13,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class SolverService : Service() {
@@ -60,19 +61,30 @@ class SolverService : Service() {
     activeJob =
       serviceScope.launch {
         val appContext = applicationContext
-        val token = TokenStorage.getEffectiveToken(appContext)
-        if (token.isBlank()) {
-          val msg = appContext.getString(R.string.notification_error_missing_key)
-          SolverHistoryStore.addEntry(questionText, msg, isError = true)
-          if (SolverNotification.currentSequence() == mySequence) {
-            ServiceCompat.stopForeground(this@SolverService, ServiceCompat.STOP_FOREGROUND_DETACH)
-            SolverNotification.showError(appContext, msg)
-            stopSelf(startId)
-          }
-          return@launch
-        }
+        val aiMode = TokenStorage.aiModeFlow(appContext).first()
 
-        val result = NotifSolverApi.solveQuestion(questionText, token)
+        val result =
+          if (aiMode == AiMode.OFFLINE) {
+            val selectedModelId = TokenStorage.selectedOfflineModelIdFlow(appContext).first()
+            val model = OfflineModelCatalog.findById(selectedModelId)
+            if (!OfflineModelManager.isModelDownloaded(appContext, model)) {
+              Result.failure(
+                IllegalStateException(appContext.getString(R.string.notification_error_offline_missing))
+              )
+            } else {
+              OfflineSolverEngine.solveQuestion(appContext, model, questionText)
+            }
+          } else {
+            val token = TokenStorage.getEffectiveToken(appContext)
+            if (token.isBlank()) {
+              Result.failure(
+                IllegalStateException(appContext.getString(R.string.notification_error_missing_key))
+              )
+            } else {
+              NotifSolverApi.solveQuestion(questionText, token)
+            }
+          }
+
         result
           .onSuccess { answer ->
             SolverHistoryStore.addEntry(questionText, answer, isError = false)

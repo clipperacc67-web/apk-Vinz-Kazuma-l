@@ -197,6 +197,42 @@ fun NotifSolverScreen(viewModel: NotifSolverViewModel = viewModel()) {
         }
 
         item {
+          AiModeSelectorCard(
+            activeMode = state.aiMode,
+            isOnlineReady = state.isApiKeyConfigured,
+            isOfflineModelReady = state.downloadedModelIds.contains(state.selectedOfflineModelId),
+            onSelectMode = { newMode ->
+              viewModel.setAiMode(newMode)
+              scope.launch {
+                val label =
+                  if (newMode == AiMode.OFFLINE) "Mode Offline aktif" else "Mode Online (Ptero API) aktif"
+                snackbarHostState.showSnackbar(label)
+              }
+            },
+          )
+        }
+
+        if (state.aiMode == AiMode.OFFLINE) {
+          item {
+            OfflineModelCard(
+              activeMode = state.aiMode,
+              selectedModelId = state.selectedOfflineModelId,
+              downloadedModelIds = state.downloadedModelIds,
+              downloadState = state.downloadState,
+              deviceResources = state.deviceResources,
+              onSelectModel = viewModel::selectOfflineModel,
+              onStartDownload = viewModel::startModelDownload,
+              onCancelDownload = viewModel::cancelModelDownload,
+              onDeleteModel = { model ->
+                viewModel.deleteOfflineModel(model)
+                scope.launch { snackbarHostState.showSnackbar("Model offline dihapus.") }
+              },
+              onActivateOfflineMode = { viewModel.setAiMode(AiMode.OFFLINE) },
+            )
+          }
+        }
+
+        item {
           TokenSetupCard(
             savedToken = state.savedUserToken,
             hasBuildConfigToken = state.hasBuildConfigToken,
@@ -213,10 +249,36 @@ fun NotifSolverScreen(viewModel: NotifSolverViewModel = viewModel()) {
           )
         }
 
+        if (state.aiMode != AiMode.OFFLINE) {
+          item {
+            OfflineModelCard(
+              activeMode = state.aiMode,
+              selectedModelId = state.selectedOfflineModelId,
+              downloadedModelIds = state.downloadedModelIds,
+              downloadState = state.downloadState,
+              deviceResources = state.deviceResources,
+              onSelectModel = viewModel::selectOfflineModel,
+              onStartDownload = viewModel::startModelDownload,
+              onCancelDownload = viewModel::cancelModelDownload,
+              onDeleteModel = { model ->
+                viewModel.deleteOfflineModel(model)
+                scope.launch { snackbarHostState.showSnackbar("Model offline dihapus.") }
+              },
+              onActivateOfflineMode = {
+                viewModel.setAiMode(AiMode.OFFLINE)
+                scope.launch { snackbarHostState.showSnackbar("Mode Offline aktif.") }
+              },
+            )
+          }
+        }
+
         item { HowItWorksSection() }
 
         item {
           EndpointSpecCard(
+            aiMode = state.aiMode,
+            selectedOfflineModelId = state.selectedOfflineModelId,
+            downloadedModelIds = state.downloadedModelIds,
             savedUserToken = state.savedUserToken,
             hasBuildConfigToken = state.hasBuildConfigToken,
           )
@@ -727,7 +789,15 @@ private fun StepRow(
 }
 
 @Composable
-private fun EndpointSpecCard(savedUserToken: String, hasBuildConfigToken: Boolean) {
+private fun EndpointSpecCard(
+  aiMode: AiMode,
+  selectedOfflineModelId: String,
+  downloadedModelIds: Set<String>,
+  savedUserToken: String,
+  hasBuildConfigToken: Boolean,
+) {
+  val selectedOfflineModel = OfflineModelCatalog.findById(selectedOfflineModelId)
+  val isOfflineReady = downloadedModelIds.contains(selectedOfflineModel.id)
   val authStatus =
     when {
       savedUserToken.isNotBlank() -> "Token tersimpan di aplikasi"
@@ -761,9 +831,19 @@ private fun EndpointSpecCard(savedUserToken: String, hasBuildConfigToken: Boolea
         )
       }
 
-      SpecLine(label = "Model", value = NotifSolverApi.MODEL_NAME)
-      SpecLine(label = "Endpoint", value = NotifSolverApi.ENDPOINT_URL)
-      SpecLine(label = "Auth Token", value = authStatus)
+      if (aiMode == AiMode.OFFLINE) {
+        SpecLine(label = "Mode Aktif", value = "Offline On-Device (LiteRT-LM CPU)")
+        SpecLine(label = "Model", value = selectedOfflineModel.displayName)
+        SpecLine(
+          label = "Status File",
+          value = if (isOfflineReady) "Tersimpan lokal (Tanpa Internet)" else "Belum diunduh",
+        )
+      } else {
+        SpecLine(label = "Mode Aktif", value = "Online (Ptero API)")
+        SpecLine(label = "Model", value = NotifSolverApi.MODEL_NAME)
+        SpecLine(label = "Endpoint", value = NotifSolverApi.ENDPOINT_URL)
+        SpecLine(label = "Auth Token", value = authStatus)
+      }
     }
   }
 }

@@ -8,11 +8,12 @@
     <string name="notification_action_clear">Tutup</string>
     <string name="notification_reply_hint">Tulis atau tempel pesan...</string>
     <string name="notification_title_processing">Memproses...</string>
-    <string name="notification_text_processing">Mengirim soal ke AI, mohon tunggu sebentar.</string>
+    <string name="notification_text_processing">Memproses soal dengan AI, mohon tunggu sebentar.</string>
     <string name="notification_title_result">Jawaban NotifSolver</string>
     <string name="notification_title_error">Gagal Memproses Soal</string>
     <string name="notification_error_empty_input">Teks soal kosong. Silakan tempel teks soal lalu kirim ulang.</string>
-    <string name="notification_error_missing_key">Token API belum diisi. Buka aplikasi NotifSolver dan masukkan token terlebih dahulu.</string>
+    <string name="notification_error_missing_key">Token API belum diisi. Buka aplikasi Acode-terminal dan masukkan token terlebih dahulu.</string>
+    <string name="notification_error_offline_missing">Model AI Offline belum diunduh. Buka Acode-terminal lalu tekan tombol Download Model terlebih dahulu.</string>
     <string name="hero_subtitle">Inline Notification AI Solver</string>
     <string name="hero_description">Tempel soal pilihan ganda langsung dari panel notifikasi tanpa keluar dari aplikasi ujian atau browser.</string>
     <string name="action_show_notification">Munculkan Notifikasi Persisten</string>
@@ -37,4 +38,15 @@
     <string name="empty_history_tip">Belum ada soal yang dijawab. Munculkan notifikasi lalu tempel soal lewat tombol Balas Pesan.</string>
     <string name="owner_label">Pembuat Aplikasi</string>
     <string name="owner_name">Vinz Kazuma</string>
+    <string name="section_ai_mode">Mode Mesin AI</string>
+    <string name="mode_online_title">Mode Online</string>
+    <string name="mode_online_subtitle">Ptero API • Butuh internet</string>
+    <string name="mode_offline_title">Mode Offline</string>
+    <string name="mode_offline_subtitle">AI di HP • Tanpa internet</string>
+    <string name="section_offline_model">AI Offline (Gratis &amp; Lokal)</string>
+    <string name="offline_download_button">Download Model AI Offline</string>
+    <string name="offline_cancel_download">Batalkan Unduhan</string>
+    <string name="offline_delete_model">Hapus Model</string>
+    <string name="offline_use_mode_button">Aktifkan Mode Offline</string>
+    <string name="offline_manual_download_note">Model tidak otomatis diunduh agar ukuran APK tetap kecil. Tekan tombol di bawah jika ingin mengunduh.</string>
 </resources>
